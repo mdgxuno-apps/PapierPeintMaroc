@@ -1,0 +1,148 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String?
+  role      Role     @default(CLIENT)
+  phone     String?
+  city      String?
+  orders    Order[]
+  wishlist  WishlistItem[]
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  description     String
+  images          String[] // Cloudinary URLs (array)
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id])
+  
+  // DYNAMIC PRICING — price per m²
+  pricePerM2      Float    // price in MAD per square meter
+  minHauteur      Float    @default(1.0)  // minimum height in meters
+  maxHauteur      Float    @default(5.0)  // maximum height
+  minLargeur      Float    @default(1.0)  // minimum width in meters
+  maxLargeur      Float    @default(10.0) // maximum width
+  
+  // Extra Info
+  articleNumber   String?
+  originalTitle   String?
+  shippingInfo    String? // e.g. "Nous expédions votre colis sous..."
+
+  
+  // SEO & display
+  tags            String[]
+  isFeatured      Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  
+  orderItems      OrderItem[]
+  wishlistItems   WishlistItem[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id])
+  
+  // Customer info (for guest orders)
+  clientName    String
+  clientEmail   String
+  clientPhone   String
+  clientCity    String
+  clientAddress String
+  
+  items       OrderItem[]
+  totalAmount Float
+  status      OrderStatus @default(PENDING)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  
+  hauteur    Float   // chosen height in meters
+  largeur    Float   // chosen width in meters
+  surface    Float   // hauteur × largeur = m²
+  unitPrice  Float   // pricePerM2 at time of order
+  totalPrice Float  // surface × unitPrice
+  quantity   Int     @default(1)
+}
+
+model WishlistItem {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now())
+  @@unique([userId, productId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Settings {
+  id              String   @id @default("default")
+  storeName       String   @default("Les Maîtres du Peint")
+  contactEmail    String   @default("contact@maitresdupeint.ma")
+  promoMessage    String   @default("LIVRAISON GRATUITE PARTOUT AU MAROC - INSTALLATION INCLUSE SUR CASABLANCA")
+  instagramUrl    String?
+  whatsappNumber  String   @default("+212 600 000 000")
+  heroImage1      String?
+  heroImage2      String?
+  heroImage3      String?
+  updatedAt       DateTime @updatedAt
+}
